@@ -1,0 +1,33 @@
+name: Fork debug build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ 'fix/**' ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Own applicationId and name (installs next to the official app)
+        run: |
+          sed -i 's/applicationId = "xyz.zedler.patrick.grocy"/applicationId = "xyz.zedler.patrick.grocy.fork"/' app/build.gradle
+          sed -i 's|<string name="app_name" translatable="false">Grocy</string>|<string name="app_name" translatable="false">Grocy Fork</string>|g' app/src/main/res/values/strings.xml
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grocy-android-fork-${{ github.sha }}
+          path: app/build/outputs/apk/debug/*.apk
